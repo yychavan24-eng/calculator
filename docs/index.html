@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Advanced Calculator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="calc">
+      <div class="calc-header">
+        <div class="title">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span>Advanced Calculator</span>
+        </div>
+        <div class="mode-switch">
+          <button id="basicBtn" class="active">Basic</button>
+          <button id="sciBtn">Scientific</button>
+        </div>
+      </div>
+
+      <div class="display">
+        <div id="history" class="history"></div>
+        <div id="expression" class="expression">0</div>
+      </div>
+
+      <div class="keypad">
+        <!-- Left: basic -->
+        <div class="keys basic-keys">
+          <button data-action="clear">AC</button>
+          <button data-action="del">DEL</button>
+          <button data-value="(">(</button>
+          <button data-value=")">)</button>
+
+          <button data-value="7">7</button>
+          <button data-value="8">8</button>
+          <button data-value="9">9</button>
+          <button data-value="/">÷</button>
+
+          <button data-value="4">4</button>
+          <button data-value="5">5</button>
+          <button data-value="6">6</button>
+          <button data-value="*">×</button>
+
+          <button data-value="1">1</button>
+          <button data-value="2">2</button>
+          <button data-value="3">3</button>
+          <button data-value="-">−</button>
+
+          <button data-value="0">0</button>
+          <button data-value=".">.</button>
+          <button data-action="equals" class="equals">=</button>
+          <button data-value="+">+</button>
+        </div>
+
+        <!-- Right: scientific -->
+        <div class="keys sci-keys hidden">
+          <button data-func="sin">sin</button>
+          <button data-func="cos">cos</button>
+          <button data-func="tan">tan</button>
+          <button data-func="sqrt">√</button>
+
+          <button data-func="pow">x^y</button>
+          <button data-func="log">ln</button>
+          <button data-func="exp">e^x</button>
+          <button data-func="pi">π</button>
+
+          <button data-func="deg2rad">deg→rad</button>
+          <button data-func="rad2deg">rad→deg</button>
+          <button data-action="clear-history">Clear History</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const exprEl = document.getElementById("expression");
+    const historyEl = document.getElementById("history");
+    const basicBtn = document.getElementById("basicBtn");
+    const sciBtn = document.getElementById("sciBtn");
+    const sciKeys = document.querySelector(".sci-keys");
+    const basicKeys = document.querySelector(".basic-keys");
+
+    let expr = "";
+
+    function updateDisplay() {
+      exprEl.textContent = expr || "0";
+    }
+
+    function addHistory(entry, result) {
+      const line = document.createElement("div");
+      line.className = "history-item";
+      line.textContent = `${entry} = ${result}`;
+      historyEl.prepend(line);
+    }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      const value = btn.dataset.value;
+      const action = btn.dataset.action;
+      const func = btn.dataset.func;
+
+      if (value) {
+        expr += value;
+        updateDisplay();
+      } else if (action === "clear") {
+        expr = "";
+        updateDisplay();
+      } else if (action === "del") {
+        expr = expr.slice(0, -1);
+        updateDisplay();
+      } else if (action === "equals") {
+        try {
+          const sanitized = expr.replace(/÷/g, "/").replace(/×/g, "*");
+          const result = eval(sanitized);
+          addHistory(expr, result);
+          expr = String(result);
+          updateDisplay();
+        } catch {
+          exprEl.textContent = "Error";
+          expr = "";
+        }
+      } else if (action === "clear-history") {
+        historyEl.innerHTML = "";
+      } else if (func) {
+        applyFunction(func);
+      }
+    });
+
+    function applyFunction(func) {
+      let x;
+      try {
+        const sanitized = expr.replace(/÷/g, "/").replace(/×/g, "*");
+        x = eval(sanitized || "0");
+      } catch {
+        exprEl.textContent = "Error";
+        expr = "";
+        return;
+      }
+
+      let result = x;
+      switch (func) {
+        case "sin": result = Math.sin(x); break;
+        case "cos": result = Math.cos(x); break;
+        case "tan": result = Math.tan(x); break;
+        case "sqrt":
+          if (x < 0) { exprEl.textContent = "sqrt error"; return; }
+          result = Math.sqrt(x); break;
+        case "pow":
+          const y = parseFloat(prompt("Enter exponent (y) for x^y:"));
+          if (!isNaN(y)) result = Math.pow(x, y);
+          else return;
+          break;
+        case "log":
+          if (x <= 0) { exprEl.textContent = "ln error"; return; }
+          result = Math.log(x); break;
+        case "exp": result = Math.exp(x); break;
+        case "pi": 
+          expr += (expr ? "*" : "") + Math.PI;
+          updateDisplay();
+          return;
+        case "deg2rad": result = x * Math.PI / 180; break;
+        case "rad2deg": result = x * 180 / Math.PI; break;
+      }
+      addHistory(`${func}(${x})`, result);
+      expr = String(result);
+      updateDisplay();
+    }
+
+    basicBtn.addEventListener("click", () => {
+      basicBtn.classList.add("active");
+      sciBtn.classList.remove("active");
+      sciKeys.classList.add("hidden");
+      basicKeys.classList.remove("hidden");
+    });
+
+    sciBtn.addEventListener("click", () => {
+      sciBtn.classList.add("active");
+      basicBtn.classList.remove("active");
+      sciKeys.classList.remove("hidden");
+      basicKeys.classList.add("hidden");
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
